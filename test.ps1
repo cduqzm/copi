@@ -11,6 +11,7 @@ public static class U {
     [DllImport("user32.dll")] public static extern void keybd_event(byte k, byte s, uint f, UIntPtr e);
     [DllImport("user32.dll")] public static extern bool GetWindowRect(IntPtr w, out R r);
     [DllImport("user32.dll")] public static extern IntPtr GetForegroundWindow();
+    [DllImport("user32.dll")] public static extern bool SetCursorPos(int x, int y);
     public struct R { public int L, T, Right, B; }
 }
 '@
@@ -37,12 +38,15 @@ $cases = @(
     @{ Hex = '#F6C324'; Button = 'Copy color'; Copied = '#F6C324' },
     @{ Hex = '#0A0B0C'; Button = 'rgb(10, 11, 12)'; Copied = 'rgb(10, 11, 12)' },
     @{ Hex = '#FFFFFF'; Button = '#FFFFFF'; Copied = '#FFFFFF' })
-$form = New-Object System.Windows.Forms.Form -Property @{ FormBorderStyle = 'None'; StartPosition = 'Manual'; TopMost = $true; ShowInTaskbar = $false; Text = 'copi test' }
+$form = New-Object System.Windows.Forms.Form -Property @{ FormBorderStyle = 'None'; StartPosition = 'Manual'; TopMost = $true; ShowInTaskbar = $false; Text = 'copi test'; BackColor = 'Gray' }
+$pixel = New-Object System.Windows.Forms.Panel -Property @{ Bounds = New-Object System.Drawing.Rectangle 20, 20, 1, 1 }
+$form.Controls.Add($pixel)
+$mouse = [System.Windows.Forms.Cursor]::Position
 try {
     $n = 0
     foreach ($screen in [System.Windows.Forms.Screen]::AllScreens) {
         $case = $cases[$n % 3]
-        $form.BackColor = [System.Drawing.ColorTranslator]::FromHtml($case.Hex)
+        $pixel.BackColor = [System.Drawing.ColorTranslator]::FromHtml($case.Hex)
         $corner = New-Object System.Drawing.Point ($screen.Bounds.Right - 60), ($screen.Bounds.Bottom - 60)
         if ($n % 2) { $corner = New-Object System.Drawing.Point ($screen.Bounds.Left + 20), ($screen.Bounds.Top + 20) }
         $form.Bounds = New-Object System.Drawing.Rectangle $corner, (New-Object System.Drawing.Size 40, 40)
@@ -53,6 +57,16 @@ try {
         Start-Sleep -Milliseconds 150
         Assert ([U]::GetForegroundWindow() -eq $picker) "$($screen.DeviceName) hotkey opens the picker in front"
         $x = $corner.X + 20 - $all.X; $y = $corner.Y + 20 - $all.Y
+        [void][U]::SetCursorPos($corner.X + 20, $corner.Y + 20); Start-Sleep -Milliseconds 150
+        $side = if ($n % 2) { 1 } else { -1 }
+        $seen = New-Object System.Drawing.Bitmap 11, 1
+        $g = [System.Drawing.Graphics]::FromImage($seen); $g.CopyFromScreen($corner.X + 20 + 85 * $side, $corner.Y + 20 + 85 * $side, 0, 0, $seen.Size); $g.Dispose()
+        Assert ('#{0:X6}' -f ($seen.GetPixel(0, 0).ToArgb() -band 0xFFFFFF) -eq $case.Hex -and '#{0:X6}' -f ($seen.GetPixel(10, 0).ToArgb() -band 0xFFFFFF) -eq '#808080') "$($screen.DeviceName) lens centers the pixel under the cursor"
+        if ($Shots) {
+            $b = New-Object System.Drawing.Bitmap 340, 340
+            $g = [System.Drawing.Graphics]::FromImage($b); $g.CopyFromScreen($corner.X - 150, $corner.Y - 150, 0, 0, $b.Size)
+            $b.Save((Join-Path $Shots "lens$n.png")); $g.Dispose(); $b.Dispose()
+        }
         [void][U]::PostMessage($picker, 0x0202, [IntPtr]::Zero, [IntPtr](($y -shl 16) -bor $x))
         $chip = Wait-Window "copi $($case.Hex)"
         [void](Wait-Window 'copi picker' $false)
@@ -82,6 +96,7 @@ try {
     Assert ([bool](Get-Process copi)) 'survives pressing the shortcut 10 times'
 }
 finally {
+    [void][U]::SetCursorPos($mouse.X, $mouse.Y)
     $form.Dispose()
     if ($before) { [System.Windows.Forms.Clipboard]::SetText($before) }
 }

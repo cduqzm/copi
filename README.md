@@ -12,7 +12,7 @@ A tiny color picker for Windows 11. Press Win+Shift+C, click anything on your sc
 
 ## Use
 
-- Win+Shift+C or the tray icon: pick a color. Esc or right click cancels
+- Win+Shift+C or the tray icon: pick a color. The lens zooms in and outlines the exact pixel you get. Esc or right click cancels
 - Copy color or Enter: copies the hex code
 - Click the hex or rgb code: copies that one
 - Right click the tray icon to quit

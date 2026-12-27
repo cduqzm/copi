@@ -1,5 +1,6 @@
 using System;
 using System.Drawing;
+using System.Drawing.Drawing2D;
 using System.Drawing.Imaging;
 using System.Reflection;
 using System.Runtime.InteropServices;
@@ -122,7 +123,11 @@ class Copi : NativeWindow
 
 class Picker : Form
 {
+    const int LensPixels = 13;
+
     readonly Bitmap screen;
+    readonly int zoom;
+    Point tip;
 
     public Picker()
     {
@@ -139,6 +144,47 @@ class Picker : Form
         TopMost = true;
         DoubleBuffered = true;
         Cursor = Cursors.Cross;
+        zoom = 10 * Native.GetDpiForWindow(Handle) / 96;
+        tip = PointToClient(Cursor.Position);
+    }
+
+    Rectangle Lens()
+    {
+        int size = LensPixels * zoom, gap = 2 * zoom;
+        Rectangle area = RectangleToClient(Screen.FromPoint(PointToScreen(tip)).Bounds);
+        return new Rectangle(
+            tip.X + gap + size >= area.Right ? tip.X - gap - size : tip.X + gap,
+            tip.Y + gap + size >= area.Bottom ? tip.Y - gap - size : tip.Y + gap,
+            size, size);
+    }
+
+    protected override void OnMouseMove(MouseEventArgs e)
+    {
+        if (e.Location == tip) return;
+        Invalidate(Rectangle.Inflate(Lens(), 2, 2));
+        tip = e.Location;
+        Invalidate(Rectangle.Inflate(Lens(), 2, 2));
+        Update();
+    }
+
+    protected override void OnPaint(PaintEventArgs e)
+    {
+        Rectangle lens = Lens();
+        int half = LensPixels / 2;
+        var g = e.Graphics;
+        g.InterpolationMode = InterpolationMode.NearestNeighbor;
+        g.PixelOffsetMode = PixelOffsetMode.Half;
+        g.FillRectangle(Brushes.Black, lens);
+        g.DrawImage(screen, lens, new Rectangle(tip.X - half, tip.Y - half, LensPixels, LensPixels), GraphicsUnit.Pixel);
+        g.PixelOffsetMode = PixelOffsetMode.Default;
+        Outline(g, lens);
+        Outline(g, new Rectangle(lens.X + half * zoom, lens.Y + half * zoom, zoom, zoom));
+    }
+
+    static void Outline(Graphics g, Rectangle r)
+    {
+        g.DrawRectangle(Pens.White, r.X - 1, r.Y - 1, r.Width + 1, r.Height + 1);
+        g.DrawRectangle(Pens.Black, r.X - 2, r.Y - 2, r.Width + 3, r.Height + 3);
     }
 
     protected override void OnPaintBackground(PaintEventArgs e)

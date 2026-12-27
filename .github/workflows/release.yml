@@ -1,0 +1,37 @@
+name: Release
+
+on:
+  push:
+    tags:
+      - "v*"
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Check tag matches copi.cs version
+        run: |
+          if ! grep -qF "AssemblyVersion(\"${GITHUB_REF_NAME#v}\")" copi.cs; then
+            echo "::error::Tag $GITHUB_REF_NAME does not match the version in copi.cs"
+            exit 1
+          fi
+
+      - name: Build copi.zip
+        run: |
+          mkdir -p copi/icons
+          cp README.md build.bat copi.cs app.manifest copi/
+          cp icons/app.ico copi/icons/
+          zip -r copi.zip copi
+
+      - name: Create release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create "$GITHUB_REF_NAME" copi.zip \
+            --title "copi $GITHUB_REF_NAME" \
+            --generate-notes

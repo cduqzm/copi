@@ -1,24 +1,13 @@
-<picture>
-  <source media="(prefers-color-scheme: dark)" srcset="icons/logo-dark.svg">
-  <img src="icons/logo.svg" alt="copi" height="64">
-</picture>
+# copi
 
-A tiny color picker for Windows 11. Press Win+Shift+C, click anything on your screen and copy its color.
+A tiny color picker for Windows 11. Press Win+Shift+C, click anything on your screen and copy its hex or rgb code.
+
+[![Download copi](https://img.shields.io/badge/Download-copi.zip-2ea44f?style=for-the-badge&logo=github)](https://github.com/cduqzm/copi/releases/latest/download/copi.zip)
 
 ## Install
 
-1. Download this folder.
-2. Double-click `build.bat`. It uses the C# compiler that comes with Windows, puts copi on your desktop and starts it when you log in.
+1. Click **Download** above and unzip the file to a folder you'll keep.
+2. Double-click `build.bat` in the unzipped `copi` folder. It builds copi with the compiler that comes with Windows, adds a desktop shortcut and starts copi when you log in.
+3. Press **Win+Shift+C** and click a color. Press **Esc** to cancel.
 
-## Use
-
-- Win+Shift+C or the tray icon: pick a color. The lens zooms in and outlines the exact pixel you get. Esc or right click cancels
-- Copy color or Enter: copies the hex code
-- Click the hex or rgb code: copies that one
-- Right click the tray icon to quit
-
-Win+Shift+C doesn't work while a program that runs as administrator is in front. Use the tray icon then.
-
-## Test
-
-`powershell -ExecutionPolicy Bypass -File test.ps1` presses the shortcut and picks a color on every monitor. Leave the keyboard alone while it runs.
+The shortcut doesn't work while a program that runs as administrator is in front. Click the copi icon in the tray instead.
